@@ -3,7 +3,7 @@ import json
 import sys
 from pathlib import Path
 
-ACCURACY_GATE = 0.85
+ACCURACY_GATE = 0.99
 LATENCY_GATE_MS = 50.0
 
 metrics = json.loads(Path("models/metrics.json").read_text())
