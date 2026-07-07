@@ -1,0 +1,7 @@
+prefect>=3.0
+optuna>=4.0
+scikit-learn>=1.5
+pandas>=2.0
+joblib
+great-expectations>=1.3
+pytest

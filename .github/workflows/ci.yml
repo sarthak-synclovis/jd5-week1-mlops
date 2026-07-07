@@ -1,0 +1,52 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  schedule:
+    - cron: "0 3 * * *"   # continuous-training check, daily 03:00 UTC
+
+jobs:
+  quality-gate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+
+      - name: Ingest data
+        run: python src/ingest.py
+
+      - name: Validate data (Great Expectations)
+        run: python validation/validate_data.py data/raw.csv
+
+      - name: Run training pipeline
+        env:
+          OPTUNA_TRIALS: "5"   # keep CI fast
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: python flows/pipeline.py
+
+      - name: Deployment gate
+        run: python scripts/check_gate.py
+
+      - name: Smoke tests
+        run: pytest tests/ -v
+
+  continuous-training:
+    if: github.event_name == 'schedule'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+          cache: pip
+      - run: pip install -r requirements.txt
+      - name: Check for new data and retrain
+        env:
+          ALERT_WEBHOOK_URL: ${{ secrets.ALERT_WEBHOOK_URL }}
+        run: python flows/scheduled_retrain.py
