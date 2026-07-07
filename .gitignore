@@ -3,3 +3,4 @@ models/
 data/raw.csv
 .ct_state.json
 .prefect/
+.venv/
